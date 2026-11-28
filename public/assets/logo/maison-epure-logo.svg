@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 360" role="img" aria-labelledby="title desc">
+<title id="title">Maison Épure</title>
+<desc id="desc">Minimal arched doorway and chair emblem with Maison Épure wordmark.</desc>
+<g fill="none" stroke="#CDBBFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M178 135V82a82 82 0 0 1 164 0v53"/>
+<path d="M198 135V91a62 62 0 0 1 124 0v44"/>
+<path d="M253 70v49c0 10 8 18 18 18h44"/>
+<path d="M270 137l-17 34M315 137v34"/>
+</g>
+<text x="260" y="245" text-anchor="middle" fill="#F3EFFB" font-family="Cormorant Garamond, Georgia, serif" font-size="53" letter-spacing="2">MAISON ÉPURE</text>
+<path d="M70 273H170M350 273H450" stroke="#9275DB" stroke-width="1.5"/>
+<text x="260" y="282" text-anchor="middle" fill="#CDBBFF" font-family="Manrope, Arial, sans-serif" font-size="13" letter-spacing="5">MOBILIER CONTEMPORAIN</text>
+<text x="260" y="325" text-anchor="middle" fill="#D9CFF0" font-family="Cormorant Garamond, Georgia, serif" font-style="italic" font-size="23">L’art du confort, autrement.</text>
+</svg>

@@ -1,0 +1,364 @@
+.materials-section {
+  position: relative;
+  scroll-margin-top: 1.75rem;
+  padding: clamp(3rem, 5vw, 5rem) var(--page-gutter) clamp(5rem, 9vw, 8rem);
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 62% 44% at 14% 24%, rgb(87 66 139 / 13%), transparent 74%),
+    linear-gradient(180deg, rgb(23 23 47 / 25%), rgb(23 23 47 / 55%));
+}
+
+.materials-section__inner {
+  width: min(100%, var(--container-wide));
+  margin-inline: auto;
+}
+
+.materials-section__intro {
+  max-width: 68rem;
+}
+
+.materials-section__label {
+  margin-bottom: clamp(1rem, 2vw, 1.5rem);
+}
+
+.materials-section__title {
+  max-width: 12ch;
+  font-size: clamp(3.5rem, 8vw, 7.1rem);
+  letter-spacing: -0.045em;
+  line-height: 0.91;
+}
+
+.materials-section__title em {
+  color: var(--color-soft-lilac);
+  font-weight: 400;
+}
+
+.materials-section__lead {
+  max-width: 42rem;
+  margin-top: clamp(1.25rem, 2.4vw, 2rem);
+  color: rgb(241 238 248 / 78%);
+  font-size: clamp(0.94rem, 1.1vw, 1.06rem);
+  line-height: 1.8;
+}
+
+.materials-section__list {
+  margin-top: clamp(3.5rem, 7vw, 6.5rem);
+  border-top: 1px solid rgb(217 201 255 / 18%);
+}
+
+.materials-section__entry {
+  display: grid;
+  grid-template-areas: "visual copy";
+  grid-template-columns: minmax(0, 1.28fr) minmax(17rem, 0.72fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding-block: clamp(2.4rem, 5vw, 4.5rem);
+  border-bottom: 1px solid rgb(217 201 255 / 18%);
+}
+
+.materials-section__entry--reverse {
+  grid-template-areas: "copy visual";
+  grid-template-columns: minmax(17rem, 0.72fr) minmax(0, 1.28fr);
+}
+
+.materials-section__visual {
+  position: relative;
+  display: block;
+  grid-area: visual;
+  min-width: 0;
+  aspect-ratio: 1.55;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid rgb(217 201 255 / 19%);
+  border-radius: 0.3rem;
+  background: #30265b;
+  isolation: isolate;
+  box-shadow: 0 1.5rem 3.5rem rgb(4 4 20 / 18%), inset 0 1px rgb(255 255 255 / 6%);
+}
+
+.materials-section__visual--velvet {
+  background: linear-gradient(145deg, #473562, #30234f 58%, #201b39);
+}
+
+.materials-section__visual--boucle {
+  background: linear-gradient(145deg, #645577, #413650 58%, #29213d);
+}
+
+.materials-section__visual--oak {
+  background: linear-gradient(145deg, #755540, #49372f 58%, #2c2635);
+}
+
+.materials-section__photo,
+.materials-section__texture,
+.materials-section__architecture {
+  position: absolute;
+  inset: 0;
+}
+
+/* Upper-left triangle, bounded by the diagonal from bottom-left to top-right. */
+.materials-section__photo {
+  z-index: 1;
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.materials-section__photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+/* Lower-right triangle restores the original material-specific CSS treatments. */
+.materials-section__texture {
+  z-index: 2;
+  overflow: hidden;
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+
+.materials-section__visual--velvet .materials-section__texture {
+  background:
+    radial-gradient(ellipse 52% 95% at 15% 47%, rgb(216 196 255 / 62%), transparent 59%),
+    radial-gradient(ellipse 30% 90% at 76% 52%, rgb(35 22 67 / 72%), transparent 76%),
+    linear-gradient(112deg, #362750 0%, #785ba8 25%, #4a356e 45%, #b59add 61%, #51396f 78%, #211c3d 100%);
+}
+
+.materials-section__visual--velvet .materials-section__texture::before,
+.materials-section__visual--velvet .materials-section__texture::after,
+.materials-section__visual--boucle .materials-section__texture::before,
+.materials-section__visual--boucle .materials-section__texture::after,
+.materials-section__visual--oak .materials-section__texture::before,
+.materials-section__visual--oak .materials-section__texture::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.materials-section__visual--velvet .materials-section__texture::before {
+  inset: -25% -8%;
+  background:
+    repeating-linear-gradient(102deg, transparent 0 22px, rgb(238 221 255 / 10%) 24px, transparent 31px 52px),
+    linear-gradient(103deg, transparent 19%, rgb(245 226 255 / 27%) 34%, transparent 43%, rgb(22 16 45 / 24%) 59%, transparent 72%);
+  filter: blur(7px);
+  transform: rotate(-7deg) scale(1.1);
+}
+
+.materials-section__visual--velvet .materials-section__texture::after {
+  background:
+    linear-gradient(150deg, transparent 16%, rgb(250 236 255 / 15%) 37%, transparent 49%),
+    radial-gradient(ellipse at 72% 74%, rgb(20 13 39 / 28%), transparent 48%);
+  mix-blend-mode: screen;
+  opacity: 0.72;
+}
+
+.materials-section__visual--boucle .materials-section__texture {
+  background-color: #625078;
+  background-image:
+    radial-gradient(ellipse at 40% 35%, rgb(244 229 255 / 36%) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 68% 70%, rgb(34 23 58 / 42%) 0 1.3px, transparent 2.5px),
+    radial-gradient(ellipse at 45% 58%, rgb(214 192 238 / 30%) 0 1px, transparent 2.2px),
+    linear-gradient(135deg, #8877a2, #493a66 56%, #78648d);
+  background-size: 7px 8px, 11px 10px, 13px 11px, cover;
+}
+
+.materials-section__visual--boucle .materials-section__texture::before {
+  background:
+    radial-gradient(ellipse at 24% 28%, rgb(248 235 255 / 20%) 0 2px, transparent 8px),
+    radial-gradient(ellipse at 74% 62%, rgb(25 17 45 / 25%) 0 3px, transparent 11px),
+    repeating-radial-gradient(ellipse at 44% 54%, transparent 0 5px, rgb(232 216 246 / 12%) 6px 7px, transparent 8px 13px);
+  opacity: 0.8;
+}
+
+.materials-section__visual--boucle .materials-section__texture::after {
+  background:
+    radial-gradient(ellipse at 75% 78%, rgb(194 171 220 / 24%), transparent 52%),
+    linear-gradient(145deg, rgb(225 210 239 / 12%), transparent 48%, rgb(31 22 49 / 28%));
+}
+
+.materials-section__visual--oak .materials-section__texture {
+  background:
+    repeating-radial-gradient(ellipse at 15% 44%, transparent 0 17px, rgb(50 28 18 / 30%) 18px 19px, transparent 20px 36px),
+    repeating-linear-gradient(90deg, rgb(255 216 171 / 7%) 0 2px, transparent 2px 29px),
+    linear-gradient(105deg, #5b3b2a 0%, #bb8a5e 19%, #8e5e3e 36%, #d3a979 55%, #76503b 74%, #b88962 100%);
+}
+
+.materials-section__visual--oak .materials-section__texture::before {
+  background:
+    repeating-linear-gradient(166deg, transparent 0 18px, rgb(67 39 24 / 22%) 19px, transparent 21px 35px),
+    linear-gradient(100deg, rgb(255 224 182 / 17%), transparent 38%, rgb(53 31 23 / 25%) 78%, transparent);
+  mix-blend-mode: multiply;
+}
+
+.materials-section__visual--oak .materials-section__texture::after {
+  background: radial-gradient(ellipse at 72% 74%, rgb(255 205 144 / 19%), transparent 58%);
+  mix-blend-mode: screen;
+}
+
+/* Fine arch linework sits above both triangles and carries no opaque fill. */
+.materials-section__architecture {
+  z-index: 3;
+  pointer-events: none;
+}
+
+.materials-section__architecture svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: rgb(238 225 255 / 31%);
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.materials-section__visual--oak .materials-section__architecture svg {
+  stroke: rgb(255 229 197 / 38%);
+}
+
+.materials-section__split-line {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: rgb(245 237 255 / 76%);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 4px rgb(10 7 20 / 50%));
+}
+
+.materials-section__visual--oak .materials-section__split-line {
+  stroke: rgb(255 235 211 / 84%);
+}
+
+.materials-section__visual figcaption {
+  position: absolute;
+  right: clamp(0.8rem, 2vw, 1.5rem);
+  bottom: clamp(0.75rem, 1.8vw, 1.25rem);
+  left: 38%;
+  z-index: 5;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  color: rgb(248 241 255 / 88%);
+  font-family: var(--font-interface);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(10 8 22 / 60%);
+}
+
+.materials-section__visual--oak figcaption {
+  color: rgb(255 243 222 / 92%);
+}
+
+.materials-section__copy {
+  grid-area: copy;
+  min-width: 0;
+  padding-block: 1rem;
+}
+
+.materials-section__number {
+  margin-bottom: clamp(1.15rem, 2vw, 1.8rem);
+  color: var(--color-lavender);
+  font-family: var(--font-interface);
+  font-size: 0.66rem;
+  letter-spacing: 0.16em;
+}
+
+.materials-section__number span {
+  color: rgb(185 179 206 / 48%);
+}
+
+.materials-section__copy h3 {
+  margin-bottom: 0.75rem;
+  color: var(--color-mist-white);
+  font-size: clamp(2.8rem, 5vw, 5rem);
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+
+.materials-section__description {
+  max-width: 23rem;
+  color: rgb(241 238 248 / 76%);
+  font-size: clamp(0.88rem, 1vw, 0.98rem);
+  line-height: 1.8;
+}
+
+@media (max-width: 900px) {
+  .materials-section {
+    padding-block: 3rem 6rem;
+  }
+
+  .materials-section__entry,
+  .materials-section__entry--reverse {
+    grid-template-columns: minmax(0, 1.15fr) minmax(15rem, 0.85fr);
+    gap: clamp(1.5rem, 4vw, 3rem);
+  }
+
+  .materials-section__copy h3 {
+    font-size: clamp(2.7rem, 6vw, 4rem);
+  }
+}
+
+@media (max-width: 640px) {
+  .materials-section {
+    padding-block: 3rem 5rem;
+  }
+
+  .materials-section__title {
+    font-size: clamp(3.15rem, 14vw, 4.8rem);
+  }
+
+  .materials-section__list {
+    margin-top: 3rem;
+  }
+
+  .materials-section__entry,
+  .materials-section__entry--reverse {
+    grid-template-areas:
+      "visual"
+      "copy";
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.2rem;
+    padding-block: 1.8rem;
+  }
+
+  .materials-section__visual {
+    aspect-ratio: 1.22;
+  }
+
+  .materials-section__visual figcaption {
+    left: 34%;
+    font-size: 0.52rem;
+  }
+
+  .materials-section__copy {
+    padding: 0.25rem 0 0.4rem;
+  }
+
+  .materials-section__number {
+    margin-bottom: 0.8rem;
+  }
+
+  .materials-section__copy h3 {
+    font-size: clamp(3rem, 12vw, 4.2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .materials-section [data-materials-label],
+  .materials-section [data-materials-title],
+  .materials-section [data-materials-intro],
+  .materials-section [data-material-entry],
+  .materials-section [data-material-visual] {
+    animation: none;
+    transition: none;
+  }
+}

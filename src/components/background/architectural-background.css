@@ -1,0 +1,105 @@
+.architectural-background {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--color-soft-lilac);
+  background:
+    radial-gradient(ellipse 68% 75% at 50% 48%, transparent 34%, rgb(23 23 47 / 38%) 100%),
+    linear-gradient(180deg, rgb(23 23 47 / 6%), rgb(23 23 47 / 34%));
+  contain: paint;
+}
+
+.architectural-background__mist {
+  position: absolute;
+  width: min(62vw, 56rem);
+  aspect-ratio: 1.45;
+  border-radius: 50%;
+  opacity: 0.42;
+  background: radial-gradient(ellipse, rgb(146 117 219 / 20%), rgb(48 38 91 / 10%) 42%, transparent 72%);
+}
+
+.architectural-background__mist--left {
+  top: 18%;
+  left: -22%;
+}
+
+.architectural-background__mist--right {
+  top: 3%;
+  right: -25%;
+  opacity: 0.3;
+  background: radial-gradient(ellipse, rgb(217 201 255 / 14%), rgb(78 57 128 / 9%) 43%, transparent 72%);
+}
+
+.architectural-background__drawing {
+  position: absolute;
+  inset: -2% -1%;
+  width: 102%;
+  height: 104%;
+  opacity: 0.19;
+}
+
+.architectural-background__pencil {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.architectural-background__pencil--soft {
+  stroke-width: 1.55;
+  opacity: 0.34;
+}
+
+.architectural-background__pencil--fine {
+  stroke-width: 0.9;
+  opacity: 0.28;
+}
+
+.architectural-background__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.035;
+  background-image: radial-gradient(rgb(241 238 248 / 68%) 0.45px, transparent 0.65px);
+  background-size: 5px 5px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 85%);
+}
+
+@media (max-width: 48rem) {
+  .architectural-background__mist {
+    width: 92vw;
+    opacity: 0.32;
+  }
+
+  .architectural-background__mist--left {
+    top: 20%;
+    left: -45%;
+  }
+
+  .architectural-background__mist--right {
+    top: 2%;
+    right: -48%;
+  }
+
+  .architectural-background__drawing {
+    inset: 3% -53% 0 -35%;
+    width: 188%;
+    height: 96%;
+    opacity: 0.22;
+  }
+
+  .architectural-background__grain {
+    opacity: 0.025;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .architectural-background,
+  .architectural-background__mist,
+  .architectural-background__drawing,
+  .architectural-background__grain {
+    animation: none;
+    transition: none;
+  }
+}
