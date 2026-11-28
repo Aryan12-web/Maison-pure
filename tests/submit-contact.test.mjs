@@ -210,9 +210,31 @@ test('logs sanitized RPC result diagnostics without request or customer data', a
 
   assert.equal(response.status, 503)
   assert.equal(diagnostic.stage, 'rpc-response-error')
+  assert.equal(diagnostic.errorName, 'Object')
   assert.equal(diagnostic.code, 'PGRST202')
   assert.equal(diagnostic.httpStatus, 404)
-  assert.equal(diagnostic.message, 'RPC function missing from the Supabase schema cache.')
+  assert.equal(diagnostic.category, 'rpc_missing')
+  for (const marker of sensitiveMarkers) assert.equal(calls.logs[0].includes(marker), false)
+})
+
+test('logs class, available statusCode, and a safe category for authorization-shaped RPC errors', async () => {
+  const sensitiveMarkers = ['private provider detail', 'customer@example.test', 'a'.repeat(64)]
+  const providerError = Object.assign(new Error(`Unauthorized ${sensitiveMarkers.join(' ')}`), {
+    name: 'PostgrestError',
+    statusCode: 401,
+    details: sensitiveMarkers.join(' '),
+  })
+  delete providerError.status
+  const { handler, calls } = createHarness({ rateError: providerError })
+  const response = await handler(request(), context)
+  const diagnostic = JSON.parse(calls.logs[0])
+
+  assert.equal(response.status, 503)
+  assert.equal(diagnostic.errorName, 'PostgrestError')
+  assert.equal(diagnostic.code, null)
+  assert.equal(diagnostic.httpStatus, 401)
+  assert.equal(diagnostic.category, 'supabase_authorization_failed')
+  assert.equal('message' in diagnostic, false)
   for (const marker of sensitiveMarkers) assert.equal(calls.logs[0].includes(marker), false)
 })
 
@@ -225,7 +247,8 @@ test('logs safe diagnostics when the RPC throws', async () => {
   assert.equal(response.status, 503)
   assert.equal(diagnostic.stage, 'rpc-threw')
   assert.equal(diagnostic.httpStatus, 502)
-  assert.equal(diagnostic.message, 'Supabase RPC transport or timeout failure.')
+  assert.equal(diagnostic.errorName, 'Error')
+  assert.equal(diagnostic.category, 'rpc_transport_or_timeout')
   assert.equal(calls.logs[0].includes('customer@example.test'), false)
 })
 

@@ -175,7 +175,18 @@ function rpcDiagnosticStatus(error: unknown): number | null {
     : null
 }
 
-function rpcDiagnosticMessage(error: unknown): string {
+function rpcDiagnosticName(error: unknown): string {
+  if (!error || typeof error !== 'object') return 'Unknown'
+  const fields = error as Record<string, unknown>
+  const candidate = typeof fields.name === 'string'
+    ? fields.name
+    : Object.getPrototypeOf(error)?.constructor?.name
+  return typeof candidate === 'string' && /^[A-Za-z][A-Za-z0-9]{0,39}$/.test(candidate)
+    ? candidate
+    : 'Unknown'
+}
+
+function rpcDiagnosticCategory(error: unknown): string {
   const fields = error && typeof error === 'object' ? error as Record<string, unknown> : {}
   const rawMessage = typeof fields.message === 'string'
     ? fields.message
@@ -186,31 +197,30 @@ function rpcDiagnosticMessage(error: unknown): string {
   const code = rpcDiagnosticCode(error)
 
   if (code === 'PGRST202' || code === '42883' || /schema cache|could not find.{0,40}function/.test(normalized)) {
-    return 'RPC function missing from the Supabase schema cache.'
+    return 'rpc_missing'
   }
   if (code === '42501' || /permission denied|insufficient privilege|not authorized/.test(normalized)) {
-    return 'RPC execution permission denied.'
+    return 'rpc_permission_denied'
   }
   if (rpcDiagnosticStatus(error) === 401 || rpcDiagnosticStatus(error) === 403 || /invalid api key|unauthorized|forbidden/.test(normalized)) {
-    return 'Supabase authorization failed.'
+    return 'supabase_authorization_failed'
   }
   if (/timeout|timed out|failed to fetch|network|connection refused/.test(normalized)) {
-    return 'Supabase RPC transport or timeout failure.'
+    return 'rpc_transport_or_timeout'
   }
   if (/invalid.{0,40}(parameter|argument)|missing.{0,40}(parameter|argument)/.test(normalized)) {
-    return 'Supabase rejected the RPC arguments.'
+    return 'rpc_arguments_rejected'
   }
-  return rawMessage
-    ? 'Unclassified Supabase RPC error; details redacted.'
-    : 'Supabase RPC returned no diagnostic message.'
+  return rawMessage ? 'rpc_unclassified' : 'rpc_no_error_details'
 }
 
 function rpcDiagnosticLog(stage: string, error: unknown): string {
   return JSON.stringify({
     event: 'Contact rate limiter request failed.',
     stage,
+    errorName: rpcDiagnosticName(error),
     code: rpcDiagnosticCode(error),
-    message: rpcDiagnosticMessage(error),
+    category: rpcDiagnosticCategory(error),
     httpStatus: rpcDiagnosticStatus(error),
   })
 }
