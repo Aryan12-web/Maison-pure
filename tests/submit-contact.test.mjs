@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSubmitContactHandler } from '../netlify/functions/submit-contact.ts'
+import {
+  createSubmitContactHandler,
+  createSupabaseSecretKeyFetch,
+} from '../netlify/functions/submit-contact.ts'
 
 const validPayload = {
   name: 'Alex Example',
@@ -18,6 +21,7 @@ function createHarness(overrides = {}) {
     rateError: null,
     rateThrow: null,
     rateData: undefined,
+    rateStatus: undefined,
     insertError: null,
     emailError: null,
     ...overrides,
@@ -38,7 +42,7 @@ function createHarness(overrides = {}) {
         const data = settings.rateCheck
           ? settings.rateCheck(args.p_fingerprint)
           : settings.rateData ?? settings.rateAllowed
-        return { data, error: settings.rateError }
+        return { data, error: settings.rateError, status: settings.rateStatus }
       },
       from: (table) => ({
         insert: async (record) => {
@@ -174,6 +178,59 @@ test('concurrent mock calls for one fingerprint do not exceed 10 accepted reques
   assert.equal(responses.filter((response) => response.status === 429).length, 10)
 })
 
+test('the Supabase fetch wrapper keeps the API key, strips only its matching Bearer value, and forwards Request and Response', async () => {
+  const fakeKey = 'sb_secret_fake_key_for_test_only'
+  const request = new Request('https://project.example/rest/v1/rpc/example', {
+    method: 'POST',
+    headers: {
+      apikey: fakeKey,
+      Authorization: `Bearer ${fakeKey}`,
+      'content-type': 'application/json',
+    },
+    body: '{"safe":true}',
+  })
+  const expectedResponse = new Response('ok', { status: 200 })
+  let forwardedRequest
+  let forwardedInit
+  const safeFetch = createSupabaseSecretKeyFetch(fakeKey, async (input, init) => {
+    forwardedRequest = input
+    forwardedInit = init
+    return expectedResponse
+  })
+
+  const response = await safeFetch(request)
+  const headers = new Headers(forwardedInit.headers)
+
+  assert.equal(forwardedRequest, request)
+  assert.equal(headers.get('apikey'), fakeKey)
+  assert.equal(headers.has('authorization'), false)
+  assert.equal(headers.get('content-type'), 'application/json')
+  assert.equal(response, expectedResponse)
+  assert.equal(await response.text(), 'ok')
+})
+
+test('the Supabase fetch wrapper preserves a different Authorization header', async () => {
+  const fakeKey = 'sb_secret_fake_key_for_test_only'
+  const alternateAuthorization = 'Bearer separate-session-token'
+  let forwardedInit
+  const safeFetch = createSupabaseSecretKeyFetch(fakeKey, async (_input, init) => {
+    forwardedInit = init
+    return new Response(null, { status: 204 })
+  })
+
+  await safeFetch('https://project.example/rest/v1/rpc/example', {
+    method: 'POST',
+    headers: {
+      apikey: fakeKey,
+      Authorization: alternateAuthorization,
+    },
+  })
+
+  const headers = new Headers(forwardedInit.headers)
+  assert.equal(headers.get('apikey'), fakeKey)
+  assert.equal(headers.get('authorization'), alternateAuthorization)
+})
+
 test('the rate-limit mock rejects malformed fingerprint values', () => {
   const limiter = createAtomicRateLimitMock()
   assert.equal(limiter(null), false)
@@ -218,21 +275,24 @@ test('logs sanitized RPC result diagnostics without request or customer data', a
 })
 
 test('logs class, available statusCode, and a safe category for authorization-shaped RPC errors', async () => {
-  const sensitiveMarkers = ['private provider detail', 'customer@example.test', 'a'.repeat(64)]
+  const sensitiveMarkers = [
+    'private provider detail',
+    'customer@example.test',
+    'sb_secret_FAKE_MARKER_DO_NOT_LOG',
+    'a'.repeat(64),
+  ]
   const providerError = Object.assign(new Error(`Unauthorized ${sensitiveMarkers.join(' ')}`), {
     name: 'PostgrestError',
-    statusCode: 401,
     details: sensitiveMarkers.join(' '),
   })
-  delete providerError.status
-  const { handler, calls } = createHarness({ rateError: providerError })
+  const { handler, calls } = createHarness({ rateError: providerError, rateStatus: 403 })
   const response = await handler(request(), context)
   const diagnostic = JSON.parse(calls.logs[0])
 
   assert.equal(response.status, 503)
   assert.equal(diagnostic.errorName, 'PostgrestError')
   assert.equal(diagnostic.code, null)
-  assert.equal(diagnostic.httpStatus, 401)
+  assert.equal(diagnostic.httpStatus, 403)
   assert.equal(diagnostic.category, 'supabase_authorization_failed')
   assert.equal('message' in diagnostic, false)
   for (const marker of sensitiveMarkers) assert.equal(calls.logs[0].includes(marker), false)

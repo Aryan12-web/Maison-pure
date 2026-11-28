@@ -22,7 +22,11 @@ type ServerClient = {
   from: (table: string) => {
     insert: (record: Record<string, string>) => Promise<{ error: unknown | null }>
   }
-  rpc: (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown | null }>
+  rpc: (name: string, args: Record<string, unknown>) => Promise<{
+    data: unknown
+    error: unknown | null
+    status?: number
+  }>
 }
 
 type Mailer = {
@@ -159,6 +163,25 @@ function configIsReady(env: Environment): boolean {
   )
 }
 
+export function createSupabaseSecretKeyFetch(
+  secretKey: string,
+  fetchImplementation: typeof fetch = globalThis.fetch,
+): typeof fetch {
+  return async (input, init) => {
+    const headers = init?.headers !== undefined
+      ? new Headers(init.headers)
+      : input instanceof Request
+        ? new Headers(input.headers)
+        : new Headers()
+
+    if (headers.get('authorization') === `Bearer ${secretKey}`) {
+      headers.delete('authorization')
+    }
+
+    return fetchImplementation(input, { ...init, headers })
+  }
+}
+
 function rpcDiagnosticCode(error: unknown): string | null {
   if (!error || typeof error !== 'object') return null
   const code = (error as Record<string, unknown>).code
@@ -166,10 +189,9 @@ function rpcDiagnosticCode(error: unknown): string | null {
   return /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(code) ? code : null
 }
 
-function rpcDiagnosticStatus(error: unknown): number | null {
-  if (!error || typeof error !== 'object') return null
-  const fields = error as Record<string, unknown>
-  const status = fields.status ?? fields.statusCode
+function rpcDiagnosticStatus(error: unknown, responseStatus?: number): number | null {
+  const fields = error && typeof error === 'object' ? error as Record<string, unknown> : {}
+  const status = responseStatus ?? fields.status ?? fields.statusCode
   return typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
     ? status
     : null
@@ -186,7 +208,7 @@ function rpcDiagnosticName(error: unknown): string {
     : 'Unknown'
 }
 
-function rpcDiagnosticCategory(error: unknown): string {
+function rpcDiagnosticCategory(error: unknown, responseStatus?: number): string {
   const fields = error && typeof error === 'object' ? error as Record<string, unknown> : {}
   const rawMessage = typeof fields.message === 'string'
     ? fields.message
@@ -202,7 +224,7 @@ function rpcDiagnosticCategory(error: unknown): string {
   if (code === '42501' || /permission denied|insufficient privilege|not authorized/.test(normalized)) {
     return 'rpc_permission_denied'
   }
-  if (rpcDiagnosticStatus(error) === 401 || rpcDiagnosticStatus(error) === 403 || /invalid api key|unauthorized|forbidden/.test(normalized)) {
+  if (rpcDiagnosticStatus(error, responseStatus) === 401 || rpcDiagnosticStatus(error, responseStatus) === 403 || /invalid api key|unauthorized|forbidden/.test(normalized)) {
     return 'supabase_authorization_failed'
   }
   if (/timeout|timed out|failed to fetch|network|connection refused/.test(normalized)) {
@@ -214,14 +236,14 @@ function rpcDiagnosticCategory(error: unknown): string {
   return rawMessage ? 'rpc_unclassified' : 'rpc_no_error_details'
 }
 
-function rpcDiagnosticLog(stage: string, error: unknown): string {
+function rpcDiagnosticLog(stage: string, error: unknown, responseStatus?: number): string {
   return JSON.stringify({
     event: 'Contact rate limiter request failed.',
     stage,
     errorName: rpcDiagnosticName(error),
     code: rpcDiagnosticCode(error),
-    category: rpcDiagnosticCategory(error),
-    httpStatus: rpcDiagnosticStatus(error),
+    category: rpcDiagnosticCategory(error, responseStatus),
+    httpStatus: rpcDiagnosticStatus(error, responseStatus),
   })
 }
 
@@ -288,7 +310,11 @@ export function createSubmitContactHandler(dependencies: Dependencies) {
     try {
       const limit = await supabase.rpc('consume_contact_submission_limit', { p_fingerprint: fingerprint })
       if (limit.error || typeof limit.data !== 'boolean') {
-        dependencies.log(rpcDiagnosticLog(limit.error ? 'rpc-response-error' : 'rpc-invalid-response', limit.error))
+        dependencies.log(rpcDiagnosticLog(
+          limit.error ? 'rpc-response-error' : 'rpc-invalid-response',
+          limit.error,
+          limit.status,
+        ))
         return jsonResponse(503, { error: 'Contact service is temporarily unavailable.' }, origin)
       }
       if (!limit.data) {
@@ -363,6 +389,7 @@ const handler = createSubmitContactHandler({
   env: () => process.env,
   supabase: (url, key) => createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch: createSupabaseSecretKeyFetch(key) },
   }) as unknown as ServerClient,
   resend: (key) => new Resend(key) as unknown as Mailer,
   log: (message) => console.error(message),
