@@ -16,6 +16,8 @@ function createHarness(overrides = {}) {
     rateAllowed: true,
     rateCheck: null,
     rateError: null,
+    rateThrow: null,
+    rateData: undefined,
     insertError: null,
     emailError: null,
     ...overrides,
@@ -32,9 +34,10 @@ function createHarness(overrides = {}) {
     supabase: () => ({
       rpc: async (_name, args) => {
         calls.rate += 1
+        if (settings.rateThrow) throw settings.rateThrow
         const data = settings.rateCheck
           ? settings.rateCheck(args.p_fingerprint)
-          : settings.rateAllowed
+          : settings.rateData ?? settings.rateAllowed
         return { data, error: settings.rateError }
       },
       from: (table) => ({
@@ -184,6 +187,46 @@ test('fails closed when rate limiting is unavailable', async () => {
   assert.equal(response.status, 503)
   assert.equal(calls.inserts.length, 0)
   assert.equal(calls.logs[0].includes('private database detail'), false)
+})
+
+test('logs sanitized RPC result diagnostics without request or customer data', async () => {
+  const sensitiveMarkers = [
+    'DO_NOT_LOG_SECRET_MARKER',
+    'customer@example.test',
+    '192.0.2.55',
+    'Customer message body marker',
+    'a'.repeat(64),
+  ]
+  const { handler, calls } = createHarness({
+    rateError: {
+      code: 'PGRST202',
+      message: `Could not find function in schema cache ${sensitiveMarkers.join(' ')}`,
+      status: 404,
+      details: sensitiveMarkers.join(' '),
+    },
+  })
+  const response = await handler(request(), context)
+  const diagnostic = JSON.parse(calls.logs[0])
+
+  assert.equal(response.status, 503)
+  assert.equal(diagnostic.stage, 'rpc-response-error')
+  assert.equal(diagnostic.code, 'PGRST202')
+  assert.equal(diagnostic.httpStatus, 404)
+  assert.equal(diagnostic.message, 'RPC function missing from the Supabase schema cache.')
+  for (const marker of sensitiveMarkers) assert.equal(calls.logs[0].includes(marker), false)
+})
+
+test('logs safe diagnostics when the RPC throws', async () => {
+  const rpcFailure = Object.assign(new Error('Failed to fetch customer@example.test'), { status: 502 })
+  const { handler, calls } = createHarness({ rateThrow: rpcFailure })
+  const response = await handler(request(), context)
+  const diagnostic = JSON.parse(calls.logs[0])
+
+  assert.equal(response.status, 503)
+  assert.equal(diagnostic.stage, 'rpc-threw')
+  assert.equal(diagnostic.httpStatus, 502)
+  assert.equal(diagnostic.message, 'Supabase RPC transport or timeout failure.')
+  assert.equal(calls.logs[0].includes('customer@example.test'), false)
 })
 
 test('does not email when database persistence fails', async () => {

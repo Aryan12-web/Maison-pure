@@ -159,6 +159,62 @@ function configIsReady(env: Environment): boolean {
   )
 }
 
+function rpcDiagnosticCode(error: unknown): string | null {
+  if (!error || typeof error !== 'object') return null
+  const code = (error as Record<string, unknown>).code
+  if (typeof code !== 'string') return null
+  return /^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(code) ? code : null
+}
+
+function rpcDiagnosticStatus(error: unknown): number | null {
+  if (!error || typeof error !== 'object') return null
+  const fields = error as Record<string, unknown>
+  const status = fields.status ?? fields.statusCode
+  return typeof status === 'number' && Number.isInteger(status) && status >= 100 && status <= 599
+    ? status
+    : null
+}
+
+function rpcDiagnosticMessage(error: unknown): string {
+  const fields = error && typeof error === 'object' ? error as Record<string, unknown> : {}
+  const rawMessage = typeof fields.message === 'string'
+    ? fields.message
+    : error instanceof Error
+      ? error.message
+      : ''
+  const normalized = rawMessage.toLowerCase()
+  const code = rpcDiagnosticCode(error)
+
+  if (code === 'PGRST202' || code === '42883' || /schema cache|could not find.{0,40}function/.test(normalized)) {
+    return 'RPC function missing from the Supabase schema cache.'
+  }
+  if (code === '42501' || /permission denied|insufficient privilege|not authorized/.test(normalized)) {
+    return 'RPC execution permission denied.'
+  }
+  if (rpcDiagnosticStatus(error) === 401 || rpcDiagnosticStatus(error) === 403 || /invalid api key|unauthorized|forbidden/.test(normalized)) {
+    return 'Supabase authorization failed.'
+  }
+  if (/timeout|timed out|failed to fetch|network|connection refused/.test(normalized)) {
+    return 'Supabase RPC transport or timeout failure.'
+  }
+  if (/invalid.{0,40}(parameter|argument)|missing.{0,40}(parameter|argument)/.test(normalized)) {
+    return 'Supabase rejected the RPC arguments.'
+  }
+  return rawMessage
+    ? 'Unclassified Supabase RPC error; details redacted.'
+    : 'Supabase RPC returned no diagnostic message.'
+}
+
+function rpcDiagnosticLog(stage: string, error: unknown): string {
+  return JSON.stringify({
+    event: 'Contact rate limiter request failed.',
+    stage,
+    code: rpcDiagnosticCode(error),
+    message: rpcDiagnosticMessage(error),
+    httpStatus: rpcDiagnosticStatus(error),
+  })
+}
+
 export function createSubmitContactHandler(dependencies: Dependencies) {
   return async (request: Request, context: FunctionContext): Promise<Response> => {
     const env = dependencies.env()
@@ -222,14 +278,14 @@ export function createSubmitContactHandler(dependencies: Dependencies) {
     try {
       const limit = await supabase.rpc('consume_contact_submission_limit', { p_fingerprint: fingerprint })
       if (limit.error || typeof limit.data !== 'boolean') {
-        dependencies.log('Contact rate limiter request failed.')
+        dependencies.log(rpcDiagnosticLog(limit.error ? 'rpc-response-error' : 'rpc-invalid-response', limit.error))
         return jsonResponse(503, { error: 'Contact service is temporarily unavailable.' }, origin)
       }
       if (!limit.data) {
         return jsonResponse(429, { error: 'Too many enquiries. Please try again later.' }, origin, { 'retry-after': '900' })
       }
-    } catch {
-      dependencies.log('Contact rate limiter request failed.')
+    } catch (error) {
+      dependencies.log(rpcDiagnosticLog('rpc-threw', error))
       return jsonResponse(503, { error: 'Contact service is temporarily unavailable.' }, origin)
     }
 
